@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+# data, weights, exported models, builds and run outputs at the repository root (README.md, RELEASE_FILES.md)
+/data/
+/downloads/
+/blocks/
+/models/
+/gate/
+/runs/
+/tmp/
+/runtime/csrc/build/
+*.ckpt
+*.onnx
+*.npy
+*.npz
+*.so

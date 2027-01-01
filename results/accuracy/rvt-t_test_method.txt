@@ -1,0 +1,9 @@
+RVT-T, weights rvt-t_sparse_ft20k_run1.ckpt, mode method, Gen1 test split (full), confidence threshold 0.001, evaluated on one GPU with the settings of scripts/validate.sh
+Stage-1 rule: eps_h 0.03 | W: pixel | W float eps - | rest state mean|h*| 0.030029496, mean|c*| 0.061936084, last step of the iteration 9.3e-10
+test/AP            0.43651006322689834
+test/AP_50           0.7078086827893337
+test/AP_75           0.44368664412707076
+test/AP_L           0.44115502177742877
+test/AP_M           0.5127053989338582
+test/AP_S           0.34875425855590153
+S1 rule counts: 63399 calls, 2596823040 token-frames; updated 62.20 %, E 34.36 %, E or W(pixel) 48.46 %, E or W(float) 48.46 %, R only 13.73 %; W pixel != W float in 0 token-frames, (E or W) pixel != float in 0

@@ -1,0 +1,5 @@
+# Raspberry Pi 5: the measurement scripts in pi/ need only ONNX Runtime and NumPy.
+# The operator library is built on the Pi with its own g++ (pi/prep.sh) against the header of the same ONNX Runtime
+# release (onnxruntime-linux-aarch64-1.32.0 or the x64 archive: the header is the same).
+onnxruntime==1.32.0
+numpy

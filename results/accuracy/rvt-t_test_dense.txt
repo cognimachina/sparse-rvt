@@ -1,0 +1,8 @@
+RVT-T, weights rvt-t.ckpt (published), mode dense, Gen1 test split (full), confidence threshold 0.001, evaluated on one GPU with the settings of scripts/validate.sh
+Stage-1 rule: off
+test/AP            0.4413638514287212
+test/AP_50           0.7122124210605806
+test/AP_75           0.44910209840732207
+test/AP_L           0.47365903715025465
+test/AP_M           0.5177075617103234
+test/AP_S           0.35199056324956846

@@ -1,0 +1,86 @@
+reproduce:
+  seed_everything: null # Union[int, null]
+  deterministic_flag: False # Must be true for fully deterministic behaviour (slows down training)
+  benchmark: False # Should be set to false for fully deterministic behaviour. Could potentially speed up training.
+training:
+  precision: 16
+  max_epochs: 10000
+  max_steps: 400000
+  learning_rate: 0.0002
+  weight_decay: 0
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+  limit_train_batches: 1.0
+  lr_scheduler:
+    use: True
+    total_steps: ${..max_steps}
+    pct_start: 0.005
+    div_factor: 25 # init_lr = max_lr / div_factor
+    final_div_factor: 10000 # final_lr = max_lr / final_div_factor (this is different from Pytorch' OneCycleLR param)
+validation:
+  limit_val_batches: 1.0
+  val_check_interval: null # Optional[int]
+  check_val_every_n_epoch: 1 # Optional[int]
+batch_size:
+  train: 8
+  eval: 8
+hardware:
+  num_workers:
+    train: 6
+    eval: 2
+  gpus: 0 # Either a single integer (e.g. 3) or a list of integers (e.g. [3,5,6])
+  dist_backend: "nccl"
+logging:
+  ckpt_every_n_epochs: 1
+  train:
+    metrics:
+      compute: false
+      detection_metrics_every_n_steps: null # Optional[int] -> null: every train epoch, int: every N steps
+    log_model_every_n_steps: 5000
+    log_every_n_steps: 500
+    high_dim:
+      enable: True
+      every_n_steps: 5000
+      n_samples: 4
+  validation:
+    high_dim:
+      enable: True
+      every_n_epochs: 1
+      n_samples: 8
+wandb:
+  #   How to use:
+  #   1) resume existing wandb run:                                 set artifact_name & wandb_runpath
+  #   2) resume full training state in new wandb run:               set artifact_name
+  #   3) resume only model weights of checkpoint in new wandb run:  set artifact_name & resume_only_weights=True
+  #
+  #   In addition: you can specify artifact_local_file to load the checkpoint from disk.
+  #   This is for example required for resuming training with DDP.
+  wandb_runpath: null # WandB run path. E.g. USERNAME/PROJECTNAME/1grv5kg6
+  artifact_name: null # Name of checkpoint/artifact. Required for resuming. E.g. USERNAME/PROJECTNAME/checkpoint-1grv5kg6-last:v15
+  artifact_local_file: null # If specified, will use the provided local filepath instead of downloading it. Required if resuming with DDP.
+  resume_only_weights: False
+  group_name: ??? # Specify group name of the run
+  project_name: RVT
+finetune: # fine-tuning with token sparsity; the defaults keep the original behaviour
+  variant: null # null, or one of dense, global100, global50, per_partition50, global50_mlp, per_partition50_mlp
+  topk_on_cpu: False # Top-K selection on the CPU during GPU training (the Raspberry Pi's tie order)
+  csv_logger: False # True: local CSV logger; no wandb, no gradient-flow figure, no image callbacks
+  log_dir: ./finetune_logs # CSV logs and checkpoints (only with csv_logger)
+  run_name: finetune
+  step_timing: False # True: per-step CSV with data wait, compute time, GPU memory, AMP scale, finite gradients
+  # grouped per-partition K (gk_cap null = off). Each partition keeps its active tokens (stage 1: score
+  # >= gk_thr; stages 2-4: rule gk_lower), at most gk_cap, rounded up to a multiple of gk_level; empty partitions are
+  # skipped. Needs a sparse variant (activity sparsity in stages 1-4). Training uses the padded path.
+  # gk_lower top<P> (e.g. top50, top25) = Top-K on event counts in ALL four stages (stage 1 included):
+  # each stage keeps the tokens with events >= max(gk_thr, K-th largest events of the stage), K = ceil(P% of its tokens),
+  # ties at the cut all kept, per sample; gk_thr is then the eligibility threshold of every stage (1 = at least 1 event).
+  gk_cap: null # null (off), 80 (no cap), 56 or 40
+  gk_level: 8
+  gk_thr: 1.0 # stage-1 threshold in events per token; null = all tokens active (per-partition Top-K with K = gk_cap)
+  gk_lower: propagate # stages 2-4: propagate, propagate_feat or topk40; top<P>: Top-K on event counts in all 4 stages; frac12, frac25, frac50: the fraction rule (f = 1/8, 1/4, 1/2: at least ceil(f*b*b) of the b x b covered stage-1 tokens active)
+  gk_exec: padded
+  accelerator: gpu # gpu (original) or cpu (only for a CPU smoke run; use training.precision=32 there)
+  sparse_lstm: # token sparsity in the LSTM; needs a sparse finetune.variant. mask null = dense LSTM (original)
+    mask: null # null, active (the stage activity map; needs the gk switches), window, grid, union, intersection, stage or all
+    stages: [1, 2, 3, 4]
+    skip: hold # hold: h and c of a skipped token stay unchanged (its output is its old h); zero: set to 0
